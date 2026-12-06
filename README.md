@@ -59,9 +59,9 @@ Everything comes from one folder (default `%APPDATA%\Quiver\Shortcuts`; ⚙, the
 ```
 Shortcuts\
   Outlook.lnk                ← root items: top of the popup / "Tasks" in the jump list
-  1 - BSLW Tools\            ← subfolder = a named section
-      Tally.lnk
-      Quire.lnk
+  1 - Work\                  ← subfolder = a named section
+      Excel.lnk
+      Word.lnk
   2 - Utilities\
       WizTree.lnk
 ```
