@@ -1,3 +1,7 @@
+<p align="center"><img src="https://raw.githubusercontent.com/nate-cothran/Quiver/main/docs/quiver-popup.png" alt="Quiver" width="420"></p>
+
+Quiver puts all your apps one click away: click its taskbar icon (or press Ctrl+Alt+Space) and pick from your own organized list.
+
 ## How to install {app}
 
 1. Under **Assets** below, download **{app}-{version}-win-x64.zip**.

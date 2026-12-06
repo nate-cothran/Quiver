@@ -2,6 +2,8 @@
 
 A taskbar app launcher for Windows 10 and 11. Pin one icon, then click it (or press **Ctrl+Alt+Space**) to open a popup of all your apps just above the taskbar. You can organize the apps into sections, search them by typing, and see at a glance which ones are already open.
 
+<p align="center"><img src="docs/quiver-popup.png" alt="Quiver's popup opening above the taskbar" width="480"></p>
+
 ## Install
 
 **[Download the latest version from the Releases page](../../releases/latest)**: pick **Quiver-…-win-x64.zip** under *Assets*. The release page walks through installing and pinning it. Nothing else needs installing.
