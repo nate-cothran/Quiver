@@ -1,0 +1,35 @@
+# Build output
+bin/
+obj/
+publish/
+out/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]64/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userprefs
+*.rsuser
+*.cache
+TestResults/
+
+# NuGet
+*.nupkg
+packages/
+
+# Local-only settings and secrets (never commit these)
+appsettings.Development.json
+appsettings.Local.json
+*.local.json
+secrets.json
+.env
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store

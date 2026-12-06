@@ -1,0 +1,88 @@
+# Builds a ready-to-run download whenever a version tag (v1.2.3) is pushed.
+# Works for any repo containing a single WinForms/WPF app (OutputType WinExe).
+# Added by Ship. Safe to edit: Ship never overwrites an existing copy.
+name: Release
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      # Which Windows builds to produce. win-arm64 is for Snapdragon/ARM laptops.
+      RUNTIMES: win-x64 win-arm64
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build and publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:TAG -notmatch '^v\d') { throw "Run this from a version tag like v1.0.0 (got '$env:TAG')." }
+          $version = $env:TAG.Substring(1)
+
+          # The app is the (first) project that builds a Windows exe.
+          $proj = Get-ChildItem -Recurse -Filter *.csproj |
+            Where-Object { Select-String -Path $_.FullName -Pattern '<OutputType>\s*WinExe\s*</OutputType>' -Quiet } |
+            Select-Object -First 1
+          if (-not $proj) { throw 'No project with <OutputType>WinExe</OutputType> found.' }
+          $app = $proj.BaseName
+          Write-Host "App: $app  Version: $version"
+
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          $assets = @()
+          foreach ($rid in $env:RUNTIMES.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)) {
+            $dir = "publish/$rid"
+            dotnet publish $proj.FullName -c Release -r $rid --self-contained true `
+              -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+              -p:DebugType=none -p:Version=$version -o $dir
+            if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for $rid" }
+            $zip = "out/$app-$version-$rid.zip"
+            Compress-Archive -Path "$dir/*" -DestinationPath $zip -Force
+            $assets += $zip
+          }
+
+          # Release notes: .github/release-notes.md if present ({app} and {version} are filled in),
+          # otherwise plain install steps.
+          $notesPath = '.github/release-notes.md'
+          if (Test-Path $notesPath) {
+            $notes = Get-Content $notesPath -Raw
+          } else {
+            $notes = @'
+          ## How to install {app}
+
+          1. Under **Assets** below, download **{app}-{version}-win-x64.zip**.
+             (Only pick the *arm64* file if your PC has a Snapdragon/ARM processor.)
+          2. Unzip it into a folder you'll keep, for example `C:\Apps\{app}`.
+          3. Double-click **{app}.exe**. Nothing else needs installing.
+
+          **"Windows protected your PC"?** That appears because this app isn't code-signed.
+          Click **More info**, then **Run anyway**. You only need to do it once.
+
+          **Updating:** close {app}, download the new zip, and replace the old files.
+          '@
+          }
+          $notes = $notes.Replace('{app}', $app).Replace('{version}', $version)
+          Set-Content -Path out/notes.md -Value $notes -Encoding utf8
+
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG @assets --clobber
+            gh release edit $env:TAG --notes-file out/notes.md
+          } else {
+            gh release create $env:TAG @assets --title "$app $version" --notes-file out/notes.md
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Publishing the GitHub release failed.' }
